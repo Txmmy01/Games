@@ -1,12 +1,19 @@
 {
   "id": "/",
-  "name": "TxmmyLabs – Browser Arcade",
+  "name": "TxmmyLabs – Browser Arcade & Developer Cloud",
   "short_name": "TxmmyLabs",
-  "description": "Browsergames, Community und kreative Projekte direkt im Browser.",
+  "description": "Browsergames, Community, KI-Code und Entwicklerprojekte.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#08131f",
   "theme_color": "#09131f",
-  "icons": []
+  "icons": [
+    {
+      "src": "/txmmylabs-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
