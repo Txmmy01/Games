@@ -51,7 +51,8 @@ app.post('/api/ollama/chat',auth,aiLimiter,async(req,res)=>{
     res.json({reply:answer,model});
   }catch(e){console.error('Ollama chat error:',e.message);res.status(503).json({error:'KI-Anfrage fehlgeschlagen: '+String(e.message||e).slice(0,180)})}
 });
-\napp.get('/health',(req,res)=>res.json({status:'ok'}));app.use('/games',express.static(path.join(__dirname,'games')));app.use(express.static(path.join(__dirname,'public')));app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'public/index.html')));
+
+app.get('/health',(req,res)=>res.json({status:'ok'}));app.use('/games',express.static(path.join(__dirname,'games')));app.use(express.static(path.join(__dirname,'public')));app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'public/index.html')));
 const rooms=new Map(),chatHistory=[];const admins=new Set(['txmmy01',...String(process.env.ADMIN_USERS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)]);const isAdmin=u=>admins.has(String(u||'').trim().toLowerCase());const send=(ws,data)=>{if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data))};function roomKey(game,room){return game+':'+room}
 function snapshot(r){return{type:'state',players:[...r.players.values()].map(p=>({id:p.id,name:p.name,x:p.x,y:p.y,score:p.score,color:p.color,bot:!!p.bot}))}}
 function broadcast(r){const s=snapshot(r);for(const p of r.players.values())send(p.ws,s)}
