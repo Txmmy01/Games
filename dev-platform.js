@@ -30,4 +30,50 @@ module.exports=function mountDevelopmentPlatform(app,db,auth){
  const id=crypto.randomUUID(),job={id,repoId:a.repo.id,ownerId:req.user.id,dir,events:[],listeners:new Set(),done:false,artifacts:[],logBytes:0};builds.set(id,job);emit(job,'status',{text:'Docker-Worker wird gestartet…'});const args=['run','--rm','--network=none','--memory=768m','--memory-swap=768m','--cpus=1','--pids-limit=128','--read-only','--security-opt=no-new-privileges','--cap-drop=ALL','--tmpfs','/tmp:rw,noexec,nosuid,size=128m','--tmpfs','/root/.m2:rw,noexec,nosuid,size=256m','-v',dir+':/workspace:rw','-w','/workspace','maven:3.9-eclipse-temurin-21','mvn','-o','-B','clean','package'];let child;try{child=cp.spawn('docker',args,{stdio:['ignore','pipe','pipe']});job.child=child;const append=(stream,chunk)=>{const value=chunk.toString();job.logBytes+=Buffer.byteLength(value);if(job.logBytes<=150000)emit(job,'log',{stream,text:value});};child.stdout.on('data',c=>append('stdout',c));child.stderr.on('data',c=>append('stderr',c));job.timeout=setTimeout(()=>{emit(job,'log',{stream:'system',text:'\nBuild-Zeitlimit von 180 Sekunden erreicht. Container wird beendet.\n'});child.kill('SIGTERM');setTimeout(()=>{if(!job.done)child.kill('SIGKILL')},3000).unref()},180000);child.on('error',e=>{clearTimeout(job.timeout);emit(job,'log',{stream:'system',text:'Docker-Startfehler: '+e.message+'\n'});finish(job,false,-1)});child.on('close',code=>{if(job.done)return;clearTimeout(job.timeout);const target=path.join(dir,'target');if(fs.existsSync(target))for(const name of fs.readdirSync(target).filter(x=>/\.(jar|war)$/.test(x)).slice(0,10)){const stat=fs.statSync(path.join(target,name));job.artifacts.push({name,size:stat.size})}finish(job,code===0,code)});res.status(202).json({buildId:id,eventsUrl:'/api/repos/'+a.repo.id+'/builds/'+id+'/events',cancelUrl:'/api/repos/'+a.repo.id+'/builds/'+id+'/cancel'});}catch(e){clearTimeout(job.timeout);finish(job,false,-1);res.status(503).json({error:'Build konnte nicht gestartet werden: '+String(e.message||e).slice(0,160)})}});
  app.get('/api/repos/:id/builds/:buildId/events',auth,limiter,(req,res)=>{const a=access(req,Number(req.params.id));if(a.status)return res.sendStatus(a.status);const job=builds.get(req.params.buildId);if(!job||job.repoId!==a.repo.id||job.ownerId!==req.user.id)return res.sendStatus(404);res.set({'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});res.flushHeaders();res.write('retry: 1500\n\n');const listener=res;job.listeners.add(listener);for(const item of job.events)res.write('data: '+JSON.stringify(item)+'\n\n');if(job.done)res.end();req.on('close',()=>job.listeners.delete(listener));});
  app.post('/api/repos/:id/builds/:buildId/cancel',auth,limiter,(req,res)=>{const a=access(req,Number(req.params.id),true);if(a.status)return res.sendStatus(a.status);const job=builds.get(req.params.buildId);if(!job||job.repoId!==a.repo.id||job.ownerId!==req.user.id)return res.sendStatus(404);if(job.done)return res.json({ok:true,done:true});emit(job,'log',{stream:'system',text:'\nBuild vom Nutzer abgebrochen.\n'});job.child?.kill('SIGTERM');setTimeout(()=>{if(!job.done)job.child?.kill('SIGKILL')},2500).unref();res.json({ok:true});});
+
+ // AI coding assistant: Ollama local model, repository context, never auto-executes output.
+ app.post('/api/repos/:id/ai',auth,limiter,async(req,res)=>{
+  const a=access(req,Number(req.params.id),true);if(a.status)return res.sendStatus(a.status);
+  const task=String(req.body.task||'').trim().slice(0,1600),target=safePath(req.body.path||'');
+  if(task.length<8)return res.status(400).json({error:'Bitte beschreibe die Aufgabe genauer.'});
+  const all=files(a.repo.id),selected=target?all.find(f=>f.path===target):null;
+  if(target&&!selected)return res.sendStatus(404);
+  const context=all.slice(0,15).map(f=>'FILE '+f.path+'\n'+f.content.slice(0,7000)).join('\n\n').slice(0,30000);
+  const base=String(process.env.OLLAMA_URL||'http://127.0.0.1:11434').replace(/\/$/,'');
+  const model=String(req.body.model||process.env.AI_CODE_MODEL||'qwen2.5-coder:7b').slice(0,100);
+  try{
+   const tags=await fetch(base+'/api/tags',{signal:AbortSignal.timeout(8000)});if(!tags.ok)throw new Error('Ollama nicht erreichbar');
+   const models=await tags.json();if(!(models.models||[]).some(m=>m.name===model))return res.status(400).json({error:'Modell nicht installiert: '+model,models:(models.models||[]).map(m=>m.name)});
+   const prompt='Aufgabe: '+task+'\nZieldatei: '+(target||'Analyse')+'\nAktueller Inhalt:\n'+(selected?selected.content:'')+'\nProjektdateien:\n'+context;
+   const out=await fetch(base+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model,stream:false,messages:[{role:'system',content:'Du bist TxmmyLabs Code Assistant. Liefere bei einer Zieldatei ausschließlich den vollständigen Dateiinhalt ohne Markdown-Codezaun. Schreibe sicheren, wartbaren Code.'},{role:'user',content:prompt}],options:{temperature:0.2,num_ctx:8192}}),signal:AbortSignal.timeout(120000)});
+   if(!out.ok)throw new Error('Ollama HTTP '+out.status);let content=String((await out.json()).message?.content||'').trim().replace(/^\x60{3}[a-zA-Z0-9_-]*\s*/,'').replace(/\s*\x60{3}$/,'').trim();
+   if(!content)throw new Error('Keine KI-Ausgabe');if(Buffer.byteLength(content)>200000)return res.status(400).json({error:'KI-Ausgabe zu groß'});
+   res.set('Cache-Control','no-store').json({model,path:target,content,saved:false});
+  }catch(e){res.status(503).json({error:'KI-Assistent: '+String(e.message||e).slice(0,160)})}
+ });
+ app.get('/api/admin/overview',auth,limiter,(req,res)=>{
+  const allowed=new Set(['txmmy01',...String(process.env.ADMIN_USERS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)]);
+  if(!allowed.has(String(req.user.username).toLowerCase()))return res.sendStatus(403);
+  const stats={users:db.prepare('SELECT COUNT(*) n FROM users').get().n,repositories:db.prepare('SELECT COUNT(*) n FROM dev_repos').get().n,files:db.prepare('SELECT COUNT(*) n FROM dev_files').get().n,commits:db.prepare('SELECT COUNT(*) n FROM dev_commits').get().n,sessions:db.prepare('SELECT COUNT(*) n FROM sessions WHERE expires_at>?').get(Date.now()).n,runningBuilds:[...builds.values()].filter(b=>!b.done).length};
+  const users=db.prepare('SELECT id,username,created_at FROM users ORDER BY id DESC LIMIT 25').all();
+  const repositories=db.prepare('SELECT r.id,r.name,r.visibility,u.username owner,(SELECT COUNT(*) FROM dev_files f WHERE f.repo_id=r.id) files FROM dev_repos r JOIN users u ON u.id=r.owner_id ORDER BY r.updated_at DESC LIMIT 30').all();
+  res.set('Cache-Control','no-store').json({stats,users,repositories});
+ });
+ app.delete('/api/admin/repos/:id',auth,limiter,(req,res)=>{
+  const allowed=new Set(['txmmy01',...String(process.env.ADMIN_USERS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)]);
+  if(!allowed.has(String(req.user.username).toLowerCase()))return res.sendStatus(403);
+  const r=db.prepare('DELETE FROM dev_repos WHERE id=?').run(Number(req.params.id));if(!r.changes)return res.sendStatus(404);res.json({ok:true});
+ });
+ app.patch('/api/repos/:id/settings',auth,limiter,(req,res)=>{
+  const a=access(req,Number(req.params.id),true);if(a.status)return res.sendStatus(a.status);
+  const description=String(req.body.description||'').slice(0,240),icon=String(req.body.icon||'code');
+  if(!/^(code|globe|gamepad|terminal|bot|rocket|palette|database|book|shield|music|image)$/.test(icon))return res.status(400).json({error:'Ungültiges Icon'});
+  res.json({ok:true,description,icon});
+ });
+ app.delete('/api/repos/:id',auth,limiter,(req,res)=>{
+  const a=access(req,Number(req.params.id),true);if(a.status)return res.sendStatus(a.status);
+  for(const b of builds.values())if(b.repoId===a.repo.id&&!b.done){b.child?.kill('SIGTERM');finish(b,false,-1)}
+  db.prepare('DELETE FROM dev_repos WHERE id=?').run(a.repo.id);res.json({ok:true});
+ });
+
 };
