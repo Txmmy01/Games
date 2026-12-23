@@ -1,39 +1,35 @@
-# Unblocked Games
+# TxmmyLabs
 
-Browser game portal with account login, light/dark theme and realtime multiplayer.
+Browsergame portal with account login, community features, locally hosted games and a winter-season theme.
 
-## Structure
+## Development
 
-```
-server.js                 Express API, sessions, SQLite, WebSocket rooms
-public/                   Portal homepage and shared account/theme UI
-games/
-  agario/                 Agar.io-style realtime arena
-    index.js              Game metadata
-    index.html
-    client.js
-    style.css
-  crossyroad/             Cross-the-road arcade multiplayer
-    index.js              Game metadata
-    index.html
-    client.js
-    style.css
-deploy/                   Nginx and systemd configuration
-scripts/                  Git deployment hook
-```
+- Node.js 20+
+- `npm install`
+- `npm start`
 
-## Multiplayer
+## Project layout
 
-Authenticated players connect to `/multiplayer` over WebSocket and join a game room. Room names are shared by all players (default: `lobby`). Nginx must forward WebSocket upgrade headers; see `deploy/nginx.conf`.
+- `server.js` – Express API, SQLite sessions, Ollama integration and WebSocket multiplayer
+- `public/` – TxmmyLabs portal, shared UI and static assets
+- `public/games/` – browser games
+- `games/` – multiplayer game server modules
+- `.github/workflows/` – CI and deployment automation
 
-## Deploy
+## Quality checks
 
-On Ubuntu 24.04, from `/var/www/games`:
+Run `npm run check` to syntax-check the server and browser JavaScript.
+
+GitHub Actions runs the checks for pushes and pull requests. Production deployment is intentionally a separate, manually triggered workflow and requires the repository secrets `DEPLOY_HOST`, `DEPLOY_USER`, and `DEPLOY_SSH_KEY`.
+
+## Deployment
+
+The existing Ubuntu service and database path are retained for a safe migration. On the VPS:
 
 ```bash
+cd /var/www/games
 git pull --ff-only
+sudo systemctl restart poisonpulse-games
 ```
 
-The configured post-merge hook installs production dependencies and restarts the existing `poisonpulse-games` systemd unit. The unit name is retained so existing installations continue to work.
-
-The domain and systemd unit can be renamed independently later. The SQLite database remains in `data/games.sqlite` and is not part of Git.
+The systemd unit name remains unchanged until the new domain and server configuration are verified. The SQLite database in `data/games.sqlite` is not tracked by Git.
