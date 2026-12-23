@@ -29,6 +29,8 @@ async function ollamaRequest(endpoint,options={}){
   }finally{clearTimeout(timeout)}
 }
 app.get('/api/ollama/models',auth,aiLimiter,async(req,res)=>{
+  res.set('Cache-Control','no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.set('Pragma','no-cache');
   try{const data=await ollamaRequest('/api/tags',{method:'GET'});res.json({models:(data.models||[]).map(m=>({name:m.name,size:m.size}))})}
   catch(e){res.status(503).json({error:'Ollama ist nicht erreichbar. Installiere Ollama und lade mindestens ein Modell herunter.',details:String(e.message||e).slice(0,180)})}
 });
