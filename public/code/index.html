@@ -1,46 +1,11 @@
 <!doctype html>
-<html lang="de" data-theme="dark">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090d18"><meta name="description" content="TxmmyLabs Code – Repositories, Dateien und Quellcode.">
-<title>Code · TxmmyLabs</title><link rel="stylesheet" href="/code/code.css">
-<script src="/code/code.js" defer></script>
-</head>
-<body>
-<header class="gh-top">
-<a class="gh-brand" href="/" aria-label="TxmmyLabs Startseite"><span class="gh-mark">TL</span><span>TXMMYLABS</span></a>
-<nav><a href="/">Arcade</a><a class="active" href="/code/">Code</a><a href="https://github.com/Txmmy01/Games" target="_blank" rel="noopener">GitHub ↗</a></nav>
-<div class="gh-top-right"><span class="gh-live"><i></i> GitHub verbunden</span><a class="gh-avatar" href="https://github.com/Txmmy01" target="_blank" rel="noopener">T</a></div>
-</header>
-<main class="gh-wrap">
-<div class="gh-heading">
-<div class="gh-kicker">DEVELOPER WORKSPACE</div>
-<div class="gh-title-row"><div><h1>Code <span>Explorer</span></h1><p>Durchsuche Repositories, Branches und Quellcode direkt in TxmmyLabs.</p></div><a class="gh-primary" href="https://github.com/Txmmy01/Games" target="_blank" rel="noopener">Auf GitHub öffnen <b>↗</b></a></div>
-</div>
-<section class="gh-repo-card">
-<div class="gh-repo-main"><div class="gh-repo-icon">⌘</div><div><div class="gh-repo-name"><a href="https://github.com/Txmmy01" target="_blank" rel="noopener">Txmmy01</a><span>/</span><strong>Games</strong><em>Public</em></div><p id="repo-description">TxmmyLabs · Browsergames, Community und kreative Projekte.</p></div></div>
-<div class="gh-repo-stats"><span>⑂ <b id="branch-count">–</b> Branches</span><span>◷ <b id="last-updated">–</b></span><span class="gh-language"><i></i> JavaScript</span></div>
-</section>
-<div class="gh-tabs"><a class="selected" href="#files">▤ <span>Code</span></a><a href="https://github.com/Txmmy01/Games/issues" target="_blank" rel="noopener">◉ Issues</a><a href="https://github.com/Txmmy01/Games/pulls" target="_blank" rel="noopener">⑂ Pull requests</a><a href="https://github.com/Txmmy01/Games/actions" target="_blank" rel="noopener">▶ Actions</a></div>
-<div class="gh-toolbar">
-<div class="gh-branch-control"><span>⑂</span><label for="branch-select" class="sr-only">Branch auswählen</label><select id="branch-select"><option>main</option></select><span class="gh-branch-chevron">⌄</span></div>
-<div class="gh-path" id="current-path"><a href="#" data-root>Txmmy01 / Games</a></div>
-<div class="gh-search-wrap"><span>⌕</span><input id="file-search" type="search" placeholder="Dateien durchsuchen…" autocomplete="off"></div>
-</div>
-<div class="gh-layout" id="files">
-<aside class="gh-file-sidebar">
-<div class="gh-sidebar-head"><strong>Explorer</strong><button id="refresh-files" title="Dateien neu laden" aria-label="Dateien neu laden">↻</button></div>
-<div class="gh-file-tree" id="file-tree"><div class="gh-loading"><span></span> Repository wird geladen…</div></div>
-<div class="gh-sidebar-foot"><span class="gh-status-dot"></span> <span id="connection-status">Verbinde mit GitHub API…</span></div>
-</aside>
-<section class="gh-code-panel">
-<div class="gh-file-head"><div class="gh-file-title"><span id="file-type-icon">▤</span><strong id="selected-file">README.md</strong><span id="file-size"></span></div><div class="gh-file-actions"><button id="copy-code" disabled>▣ <span>Kopieren</span></button><a id="open-github-file" href="https://github.com/Txmmy01/Games" target="_blank" rel="noopener">Auf GitHub ↗</a></div></div>
-<div class="gh-code-meta" id="code-meta"><span>main</span><span>·</span><span>Repository-Dateien</span></div>
-<div class="gh-readme" id="readme-view" hidden></div>
-<div class="gh-code-scroll" id="code-scroll"><pre class="gh-code" id="code-output"><code>README.md wird geladen…</code></pre></div>
-<div class="gh-empty" id="empty-state" hidden><div>⌘</div><h2>Datei auswählen</h2><p>Wähle links eine Datei aus, um den Quellcode anzuzeigen.</p></div>
-</section>
-</div>
-<footer class="gh-footer"><span>TxmmyLabs Code Explorer</span><span>Read-only · Live-Daten von GitHub</span></footer>
-</main>
-</body></html>
+<html lang="de" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d18"><meta name="description" content="Erstelle Repositories, bearbeite Code und baue Projekte auf TxmmyLabs."><title>Developer Platform · TxmmyLabs</title><link rel="stylesheet" href="/code/code.css"><link rel="stylesheet" href="/code/platform.css"><script src="/code/platform.js" defer></script></head>
+<body><header class="gh-top"><a class="gh-brand" href="/"><span class="gh-mark">TL</span><span>TXMMYLABS</span></a><nav><a href="/">Arcade</a><a class="active" href="/code/">Developer</a></nav><div class="gh-top-right"><span class="gh-live"><i></i> Workspace</span><a class="gh-avatar" href="/">TL</a></div></header>
+<main class="gh-wrap"><div class="gh-heading"><div class="gh-kicker">TXMMYLABS DEVELOPER CLOUD</div><div class="gh-title-row"><div><h1>Build <span>something.</span></h1><p>Deine Repositories. Dein Code. Deine Projekte.</p></div><button class="gh-primary" id="new-repo">＋ Repository erstellen</button></div></div>
+<section id="repo-home"><div class="platform-toolbar"><h2>Repositories</h2><input id="repo-filter" placeholder="Repositories suchen…"></div><div id="repo-list" class="repo-grid"><div class="gh-loading">Lade deine Projekte…</div></div></section>
+<section id="workspace" hidden><div class="workspace-head"><button id="back-repos" class="secondary">← Alle Repositories</button><div><h2 id="repo-title">Repository</h2><p id="repo-desc"></p></div><span id="repo-visibility" class="visibility">PRIVATE</span></div>
+<div class="workspace-actions"><button id="new-file" class="secondary">＋ Datei</button><button id="save-file" class="secondary">Speichern</button><button id="delete-file" class="secondary danger">Löschen</button><div class="commit-controls"><input id="commit-message" placeholder="Commit-Nachricht"><button id="commit" class="gh-primary">Commit erstellen</button></div><button id="build" class="build-button">▶ Maven: clean package</button></div>
+<div class="editor-layout"><aside class="editor-files"><div class="editor-label">DATEIEN</div><div id="file-list"></div></aside><section class="editor-main"><div class="editor-title"><strong id="active-file">Datei auswählen</strong><span id="save-state">Bereit</span></div><textarea id="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" disabled placeholder="Wähle links eine Datei oder erstelle eine neue."></textarea></section></div>
+<section class="build-panel"><div class="build-head"><strong>Build-Ausgabe</strong><span id="build-status">Noch kein Build gestartet</span></div><pre id="build-output">Maven-Builds laufen isoliert in einer Docker-Umgebung.</pre></section>
+<div class="history-panel"><h3>Commit-Verlauf</h3><div id="commit-list"></div></div></section>
+</main><div id="modal" class="platform-modal" hidden><form id="repo-form"><button type="button" id="close-modal" class="modal-close">×</button><h2>Neues Repository</h2><label>Name<input id="repo-name" required minlength="2" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9._-]{1,39}" placeholder="mein-projekt"></label><label>Beschreibung<input id="repo-description" maxlength="240" placeholder="Worum geht es?"></label><label>Sichtbarkeit<select id="repo-visibility"><option value="private">Privat</option><option value="public">Öffentlich</option></select></label><p id="form-error" class="form-error"></p><button class="gh-primary" type="submit">Repository erstellen</button></form></div><div id="notice" role="status"></div></body></html>
