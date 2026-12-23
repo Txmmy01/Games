@@ -17,6 +17,8 @@ app.post('/api/logout',auth,(req,res)=>{db.prepare('DELETE FROM sessions WHERE t
 app.get('/api/save/:id',auth,(req,res)=>{if(!/^[a-z0-9-]{2,40}$/.test(req.params.id))return res.sendStatus(404);const r=db.prepare('SELECT state,updated_at FROM game_saves WHERE user_id=? AND game_id=?').get(req.user.id,req.params.id);res.json(r?{state:JSON.parse(r.state),updatedAt:r.updated_at}:{state:null,updatedAt:null})});
 app.put('/api/save/:id',auth,saveLimiter,(req,res)=>{if(!/^[a-z0-9-]{2,40}$/.test(req.params.id))return res.sendStatus(404);const s=req.body.state;if(!s||typeof s!=='object'||JSON.stringify(s).length>24000)return res.status(400).json({error:'Ungültiger Spielstand'});db.prepare('INSERT INTO game_saves VALUES(?,?,?,?) ON CONFLICT(user_id,game_id) DO UPDATE SET state=excluded.state,updated_at=excluded.updated_at').run(req.user.id,req.params.id,JSON.stringify(s),Date.now());res.json({ok:true})});
 
+require('./dev-platform')(app,db,auth);
+
 // Ollama runs locally on the VPS by default. Override only through server environment.
 const OLLAMA_URL=String(process.env.OLLAMA_URL||'http://127.0.0.1:11434').replace(/\/$/,'');
 const aiLimiter=rateLimit({windowMs:60000,limit:20,standardHeaders:true,legacyHeaders:false});
