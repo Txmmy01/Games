@@ -30,7 +30,7 @@ function circle(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI
 function bg(){rect(0,0,W,H,'#07101e');ctx.strokeStyle='#142944';ctx.lineWidth=1;for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}for(let i=0;i<35;i++)circle((i*137+frame*.15)%W,(i*71)%H,1,'#426080')}
 function hud(){text(games[selected][0],18,30,15,'#65e4e9','left');text('SCORE  '+score,780,30,15,'#a9baff','right');text('BEST  '+best,780,52,10,'#7f94b2','right')}
 function end(msg='RUN OVER'){active=false;gameOver=true;cancelAnimationFrame(raf);best=Math.max(best,score);localStorage.setItem('neonArcadeBest'+selected,best);$('overlayTitle').textContent=msg;$('overlayText').textContent='Punkte: '+score+' · Bestwert: '+best;$('startGame').textContent='NOCHMAL SPIELEN →';$('gameOverlay').hidden=false}
-function add(x,y,vx,vy,r=14,type='bad'){entities.push({x,y,vx,vy,r,type})}
+function add(x,y,vx,vy,r=14,type='bad'){entities.push({x,y,vx,vy,r,type,born:frame})}
 function reset(){
 cancelAnimationFrame(raf);active=true;gameOver=false;score=0;frame=0;timer=0;wait=0;entities=[];keys={};player={x:W/2,y:H-65,vx:0,vy:0,r:15};mem=[];stackWidth=190;stackDir=1;orbAngle=0;mazePos={x:0,y:0};
 if(games[selected][5]==='memory'){let vals=[1,1,2,2,3,3,4,4,5,5,6,6];vals.sort(()=>Math.random()-.5);mem=vals.map((v,i)=>({v,show:false,done:false,x:155+(i%4)*165,y:130+Math.floor(i/4)*125}));}
@@ -45,7 +45,7 @@ if(g==='dodge'||g==='meteor'||g==='racer'||g==='catch'){
  entities=entities.filter(e=>e.y<540);rect(player.x-17,H-65,34,32,g==='racer'?'#60dcff':'#8c8cff');text('▲',player.x,H-43,21,'#081426');if(frame%60===0)score++;
 }else if(g==='shooter'||g==='invaders'){
  if(frame%55===0)for(let i=0;i<5;i++)add(90+i*155,-10,0,2.4,15,'enemy');
- if(keys.Space&&frame%9===0)add(player.x,H-95,0,-8,5,'shot');
+ if(keys[' ']&&frame%9===0)add(player.x,H-95,0,-8,5,'shot');
  for(let e of entities){e.y+=e.vy;if(e.type==='shot'){for(let q of entities)if(q.type==='enemy'&&Math.hypot(e.x-q.x,e.y-q.y)<19){q.y=600;e.y=-20;score+=2}}else circle(e.x,e.y,e.r,'#ff6487')}
  entities=entities.filter(e=>e.y>-20&&e.y<H+20);rect(player.x-18,H-70,36,22,'#60dbe8');if(entities.some(e=>e.type==='enemy'&&e.y>H-90))end();if(frame%100===0)score++;
 }else if(g==='breakout'){
