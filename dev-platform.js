@@ -10,8 +10,8 @@ module.exports=function mountDevelopmentPlatform(app,db,auth){
  const limiter=rateLimit({windowMs:60000,limit:100,standardHeaders:true,legacyHeaders:false});
  const buildLimiter=rateLimit({windowMs:3600000,limit:5,standardHeaders:true,legacyHeaders:false});
  const builds=new Map();
- try{db.exec("ALTER TABLE dev_repos ADD COLUMN icon TEXT NOT NULL DEFAULT 'code'")}catch{}
  db.exec("CREATE TABLE IF NOT EXISTS dev_repos(id INTEGER PRIMARY KEY,owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,name TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',visibility TEXT NOT NULL DEFAULT 'private',created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,UNIQUE(owner_id,name));CREATE TABLE IF NOT EXISTS dev_files(repo_id INTEGER NOT NULL REFERENCES dev_repos(id) ON DELETE CASCADE,path TEXT NOT NULL,content TEXT NOT NULL,updated_at INTEGER NOT NULL,PRIMARY KEY(repo_id,path));CREATE TABLE IF NOT EXISTS dev_commits(id INTEGER PRIMARY KEY,repo_id INTEGER NOT NULL REFERENCES dev_repos(id) ON DELETE CASCADE,user_id INTEGER NOT NULL REFERENCES users(id),message TEXT NOT NULL,snapshot TEXT NOT NULL,created_at INTEGER NOT NULL)");
+ try{db.exec("ALTER TABLE dev_repos ADD COLUMN icon TEXT NOT NULL DEFAULT 'code'")}catch{}
  const validName=s=>/^[a-zA-Z0-9][a-zA-Z0-9._-]{1,39}$/.test(s)&&!s.includes('..');
  function safePath(v){const p=String(v||'').replace(/\\/g,'/');if(!p||p.length>180||p.startsWith('/')||p.split('/').some(x=>!x||x==='.'||x==='..'||!/^[a-zA-Z0-9._@+-]+$/.test(x)))return null;return p;}
  function access(req,id,write=false){const repo=db.prepare('SELECT r.*,u.username owner_name FROM dev_repos r JOIN users u ON u.id=r.owner_id WHERE r.id=?').get(id);if(!repo)return{status:404};if(write&&repo.owner_id!==req.user.id)return{status:403};if(!write&&repo.visibility!=='public'&&repo.owner_id!==req.user.id)return{status:404};return{repo};}
