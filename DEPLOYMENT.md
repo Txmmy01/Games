@@ -57,3 +57,7 @@ bash deploy.sh
 Das Skript richtet den lokalen Git post-merge-Hook ein. Danach genügt für künftige Updates `git pull`. Nach einem erfolgreichen Pull installiert der Hook geänderte Abhängigkeiten und startet den systemd-Dienst neu. Der Linux-Benutzer, der git pull ausführt, braucht sudo-Berechtigung zum Neustart dieses Dienstes.
 
 Die SQLite-Datenbank liegt unter `data/games.sqlite` und wird nicht von Git überschrieben. Sichere sie regelmäßig. Vor dem öffentlichen Betrieb Backups und Monitoring einrichten und einen Sicherheitstest durchführen.
+
+
+## Admin chat command
+Set `ADMIN_COMMAND_PASSWORD` to a new random secret in the server `.env` file. Do not commit the real value to GitHub. Generate one with `openssl rand -hex 32`. Example syntax: `/cookieclicker:cookiesgive player:USERNAME anzahl:1mrd password:YOUR_ADMIN_SECRET`. The secret is checked server-side and the command itself is not broadcast to chat.
