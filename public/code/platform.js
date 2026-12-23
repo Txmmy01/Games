@@ -36,5 +36,5 @@ async function loadAdmin(){try{const d=await api('/api/admin/overview');$('admin
 $('admin-open').onclick=()=>{$('repo-home').hidden=true;$('workspace').hidden=true;$('admin-panel').hidden=false;loadAdmin()};
 $('admin-close').onclick=()=>{$('admin-panel').hidden=true;$('repo-home').hidden=false;loadRepos()};
 $('new-repo').onclick=()=>{$('modal').hidden=false;$('repo-name').focus()};
-$('repo-filter').oninput=renderRepos;document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&!$('workspace').hidden){e.preventDefault();if(!$('save-file').disabled)$('save-file').click()}});loadRepos();
+$('repo-filter').oninput=renderRepos;document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&!$('workspace').hidden){e.preventDefault();if(!$('save-file').disabled)$('save-file').click()}});loadRepos();loadAdmin();
 })();
