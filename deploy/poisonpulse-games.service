@@ -1,0 +1,18 @@
+[Unit]
+Description=PoisonPulse Games
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/poisonpulse-games
+EnvironmentFile=/var/www/poisonpulse-games/.env
+ExecStart=/usr/bin/node /var/www/poisonpulse-games/server.js
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
