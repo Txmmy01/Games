@@ -1,1 +1,12 @@
-{"id":"/","name":"Unblocked Games – Browser Arcade","short_name":"Unblocked Games","description":"Browsergames, Arcade und lokale KI direkt auf deiner Website.","start_url":"/","scope":"/","display":"standalone","background_color":"#081321","theme_color":"#287be8","icons":[]}
+{
+  "id": "/",
+  "name": "TxmmyLabs – Browser Arcade",
+  "short_name": "TxmmyLabs",
+  "description": "Browsergames, Community und kreative Projekte direkt im Browser.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#08131f",
+  "theme_color": "#09131f",
+  "icons": []
+}
