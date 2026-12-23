@@ -4,7 +4,7 @@ Voraussetzung: Der DNS-A-Record games.poisonpulse.de zeigt auf 5.175.176.112. Po
 
 1. Installiere git, nginx, certbot, build-essential und Node.js 22 LTS.
 2. Klone das Repository nach /var/www/poisonpulse-games.
-3. Führe npm ci --omit=dev aus und kopiere .env.example nach .env.
+3. Führe npm install --omit=dev aus und kopiere .env.example nach .env.
 4. Erzeuge ein Geheimnis mit openssl rand -hex 48 und trage es als SESSION_SECRET ein. Setze NODE_ENV=production, HOST=127.0.0.1 und COOKIE_SECURE=true.
 5. Richte einen systemd-Dienst namens poisonpulse-games ein, der als User www-data im Projektverzeichnis /usr/bin/node server.js startet und die .env-Datei lädt. Gib www-data Schreibrechte auf data/.
 6. Konfiguriere Nginx als Reverse Proxy auf http://127.0.0.1:3000 für games.poisonpulse.de.
