@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d1b"><title>Neon Arcade – 20 Browsergames</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+:root{--arc-bg:#080d1b;--arc-panel:#101a2d;--arc-line:#243451;--arc-text:#eff6ff;--arc-muted:#9aabc5;--arc-cyan:#5ce1e6;--arc-violet:#9b8cff}
+body{background:radial-gradient(ellipse at 15% 0%,#172b4c 0,transparent 42%),var(--arc-bg);color:var(--arc-text);min-height:100vh}
+.arc-head{height:72px;background:#080d1beF;border-bottom:1px solid var(--arc-line);padding:0 max(calc((100vw - 1280px)/2),4%);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5;backdrop-filter:blur(16px)}
+.arc-brand{font:800 17px 'Space Grotesk';letter-spacing:1px}.arc-brand b{color:var(--arc-cyan)}.arc-head a{color:var(--arc-text)}
+.arc-shell{max-width:1280px;margin:auto;padding:38px 24px 80px}
+.arc-hero{padding:42px 38px;border:1px solid #33476c;border-radius:26px;background:linear-gradient(120deg,#172e4d,#151b3d 58%,#30235c);position:relative;overflow:hidden}
+.arc-hero:after{content:"";position:absolute;width:330px;height:330px;border-radius:50%;right:7%;top:-150px;background:#67d9e51c;box-shadow:0 0 90px #6b74ff55}
+.arc-kicker{font-size:10px;letter-spacing:3px;color:var(--arc-cyan);font-weight:900}.arc-hero h1{font:800 clamp(38px,6vw,65px)/1 'Space Grotesk';letter-spacing:-3px;margin:17px 0 12px}.arc-hero h1 span{color:var(--arc-cyan)}.arc-hero p{color:#c3d1e8;max-width:590px;line-height:1.7;margin:0}.arc-stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}.arc-stat{padding:9px 13px;border:1px solid #ffffff25;background:#ffffff0b;border-radius:10px;font-size:11px;color:#dce8fa}
+.arc-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(290px,.65fr);gap:22px;margin-top:24px;align-items:start}
+.arc-panel{background:#0e192b;border:1px solid var(--arc-line);border-radius:20px;overflow:hidden;box-shadow:0 20px 70px #0003}
+.arc-panel-head{padding:18px 20px;border-bottom:1px solid var(--arc-line);display:flex;justify-content:space-between;align-items:center;gap:10px}.arc-panel-head h2{font:700 17px 'Space Grotesk';margin:0}.arc-small{color:var(--arc-muted);font-size:11px}
+.arc-stage{padding:18px;position:relative}.arc-canvas-wrap{background:#050a14;border:1px solid #263957;border-radius:15px;overflow:hidden;position:relative;min-height:310px;display:grid;place-items:center}.arc-canvas-wrap canvas{display:block;width:100%;height:auto;max-height:560px;aspect-ratio:16/10;touch-action:manipulation}
+.arc-overlay{position:absolute;inset:0;display:grid;place-items:center;background:#050a14b8;text-align:center;padding:20px}.arc-overlay[hidden]{display:none}.arc-overlay-inner{max-width:360px}.arc-overlay h3{font:700 27px 'Space Grotesk';margin:0 0 8px}.arc-overlay p{color:#b7c8df;font-size:13px;line-height:1.6}.arc-button{border:0;border-radius:10px;background:linear-gradient(100deg,#4ccbd9,#8276ff);color:#06121e;padding:12px 19px;font-weight:900;font-size:12px}.arc-controls{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding-top:14px}.arc-control-note{font-size:11px;color:var(--arc-muted)}.arc-full{background:#17263d;color:#eaf4ff;border:1px solid #2e4568}
+.arc-list{padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:570px;overflow:auto}.arc-game{border:1px solid #253754;background:#111f34;color:#e9f2ff;border-radius:13px;padding:12px;text-align:left;display:flex;gap:10px;align-items:center;min-height:69px;transition:.15s}.arc-game:hover{border-color:#5ce1e6;transform:translateY(-2px)}.arc-game.active{background:#1b3150;border-color:var(--arc-cyan);box-shadow:inset 0 0 0 1px #5ce1e655}.arc-emoji{width:37px;height:37px;display:grid;place-items:center;border-radius:10px;background:#25385a;font-size:21px;flex:none}.arc-game b{display:block;font-size:11px}.arc-game small{display:block;color:#9aabc5;font-size:9px;margin-top:4px}
+.arc-search{margin:12px 12px 0;width:calc(100% - 24px);padding:11px 13px;border:1px solid #2b4161;background:#091322;border-radius:10px;color:white;outline:none}.arc-search:focus{border-color:var(--arc-cyan)}
+.arc-footer{margin-top:22px;color:#8296b4;text-align:center;font-size:11px}
+@media(max-width:850px){.arc-layout{grid-template-columns:1fr}.arc-list{max-height:330px;grid-template-columns:repeat(2,minmax(0,1fr))}.arc-hero{padding:30px 24px}}
+@media(max-width:520px){.arc-shell{padding:20px 12px 50px}.arc-hero{padding:25px 20px}.arc-list{grid-template-columns:1fr}.arc-stage{padding:10px}.arc-canvas-wrap{min-height:230px}.arc-head{padding:0 14px}}
+</style>
+<script src="/games/arcade20/game.js" defer></script>
+</head>
+<body>
+<header class="arc-head"><a class="arc-brand" href="/">◈ <b>NEON</b> ARCADE</a><a href="/" class="arc-small">← Zurück zum Portal</a></header>
+<main class="arc-shell">
+<section class="arc-hero"><div class="arc-kicker">ARCADE COLLECTION / VOL. 01</div><h1>20 GAMES.<br><span>ONE ARCADE.</span></h1><p>Eine ganze Spielhalle direkt im Browser. Such dir einen Modus aus, knack deinen Highscore und spiel sofort los – ohne Download.</p><div class="arc-stats"><span class="arc-stat">🎮 20 Minispiele</span><span class="arc-stat">⚡ Sofort spielbar</span><span class="arc-stat">🏆 Highscores lokal gespeichert</span></div></section>
+<div class="arc-layout">
+<section class="arc-panel">
+<div class="arc-panel-head"><h2 id="gameTitle">Neon Dodge</h2><span class="arc-small" id="gameCategory">ARCADE · 01 / 20</span></div>
+<div class="arc-stage"><div class="arc-canvas-wrap" id="canvasWrap"><canvas id="gameCanvas" width="800" height="500" aria-label="Spielbereich"></canvas><div class="arc-overlay" id="gameOverlay"><div class="arc-overlay-inner"><h3 id="overlayTitle">Bereit?</h3><p id="overlayText">Wähle ein Spiel und starte deine Runde.</p><button class="arc-button" id="startGame">SPIEL STARTEN →</button></div></div></div><div class="arc-controls"><span class="arc-control-note" id="gameHint">Steuerung: Pfeiltasten / WASD</span><div><button class="arc-button" id="restartGame">↻ Neustart</button> <button class="arc-button arc-full" id="fullscreenGame">⛶ Vollbild</button></div></div></div>
+</section>
+<aside class="arc-panel"><div class="arc-panel-head"><h2>Spielauswahl</h2><span class="arc-small">20 MODI</span></div><input class="arc-search" id="gameSearch" placeholder="Spiel suchen …" autocomplete="off"><div class="arc-list" id="gameList"></div></aside>
+</div>
+<p class="arc-footer">NEON ARCADE · Läuft lokal in deinem Browser · Viel Spaß!</p>
+</main>
+</body></html>
