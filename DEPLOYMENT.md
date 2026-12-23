@@ -10,7 +10,13 @@ Voraussetzung: Der DNS-A-Record games.poisonpulse.de zeigt auf 5.175.176.112. Po
 6. Konfiguriere Nginx als Reverse Proxy auf http://127.0.0.1:3000 für games.poisonpulse.de.
 7. Aktiviere die Nginx-Site, teste mit nginx -t, lade Nginx neu und richte HTTPS mit certbot --nginx -d games.poisonpulse.de ein.
 
-## Updates
-Im Projektverzeichnis ./deploy.sh ausführen. Das Skript holt ausschließlich Fast-Forward-Git-Updates, installiert Abhängigkeiten und startet den systemd-Dienst neu.
+## Erstes Deployment
+Im Projektverzeichnis ./deploy.sh ausführen. Das Skript richtet den lokalen Git post-merge-Hook ein, holt Updates, installiert Abhängigkeiten und startet den systemd-Dienst.
+
+## Künftige Updates
+Ab dann genügt im Projektverzeichnis:
+git pull
+
+Der Git-Hook installiert geänderte Abhängigkeiten und startet den Dienst nach einem erfolgreichen Pull automatisch neu. Der aufrufende Linux-Benutzer braucht sudo-Berechtigung zum Neustart des Dienstes.
 
 Die SQLite-Datenbank liegt unter data/games.sqlite. Sie ist nicht Teil von Git und muss regelmäßig gesichert werden. Vor dem öffentlichen Betrieb Backups und Monitoring einrichten und einen Sicherheitstest durchführen.
