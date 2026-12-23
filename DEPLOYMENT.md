@@ -11,7 +11,7 @@ Voraussetzung: Der DNS-A-Record games.poisonpulse.de zeigt auf 5.175.176.112. Po
 7. Aktiviere die Nginx-Site, teste mit nginx -t, lade Nginx neu und richte HTTPS mit certbot --nginx -d games.poisonpulse.de ein.
 
 ## Erstes Deployment
-Im Projektverzeichnis ./deploy.sh ausführen. Das Skript richtet den lokalen Git post-merge-Hook ein, holt Updates, installiert Abhängigkeiten und startet den systemd-Dienst.
+Im Projektverzeichnis mit bash deploy.sh ausführen. Das Skript richtet den lokalen Git post-merge-Hook ein, holt Updates, installiert Abhängigkeiten und startet den systemd-Dienst.
 
 ## Künftige Updates
 Ab dann genügt im Projektverzeichnis:
