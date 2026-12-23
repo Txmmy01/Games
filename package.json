@@ -4,7 +4,8 @@
   "private": true,
   "description": "TxmmyLabs browser arcade, community and creative platform",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "node scripts/check.js"
   },
   "engines": {
     "node": ">=20"
