@@ -37,6 +37,25 @@ module.exports=function mountDevelopmentPlatform(app,db,auth){
  app.get('/api/repos/:id/builds/:buildId/events',auth,limiter,(req,res)=>{const a=access(req,Number(req.params.id));if(a.status)return res.sendStatus(a.status);const job=builds.get(req.params.buildId);if(!job||job.repoId!==a.repo.id||job.ownerId!==req.user.id)return res.sendStatus(404);res.set({'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});res.flushHeaders();res.write('retry: 1500\n\n');const listener=res;job.listeners.add(listener);for(const item of job.events)res.write('data: '+JSON.stringify(item)+'\n\n');if(job.done)res.end();req.on('close',()=>job.listeners.delete(listener));});
  app.post('/api/repos/:id/builds/:buildId/cancel',auth,limiter,(req,res)=>{const a=access(req,Number(req.params.id),true);if(a.status)return res.sendStatus(a.status);const job=builds.get(req.params.buildId);if(!job||job.repoId!==a.repo.id||job.ownerId!==req.user.id)return res.sendStatus(404);if(job.done)return res.json({ok:true,done:true});emit(job,'log',{stream:'system',text:'\nBuild vom Nutzer abgebrochen.\n'});job.child?.kill('SIGTERM');setTimeout(()=>{if(!job.done)job.child?.kill('SIGKILL')},2500).unref();res.json({ok:true});});
 
+
+ // General project terminal: commands execute in a disposable, isolated container.
+ const terminalLimiter=rateLimit({windowMs:3600000,limit:12,standardHeaders:true,legacyHeaders:false});
+ app.post('/api/repos/:id/run',auth,terminalLimiter,(req,res)=>{
+  const a=access(req,Number(req.params.id),true);if(a.status)return res.sendStatus(a.status);
+  const command=String(req.body.command||'').trim();
+  if(!command||command.length>600||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(command))return res.status(400).json({error:'Gib einen Befehl mit maximal 600 Zeichen ein.'});
+  if(/\b(docker|podman|sudo|su|mount|umount|nsenter|unshare|chroot|systemctl|service|iptables|reboot|shutdown|ssh|scp|sftp|nc|ncat|socat)\b/i.test(command))return res.status(400).json({error:'Dieser System-/Netzwerkbefehl ist in der Projektkonsole gesperrt.'});
+  if([...builds.values()].some(b=>b.ownerId===req.user.id&&!b.done))return res.status(429).json({error:'Du hast bereits einen Build oder Befehl laufen.'});
+  const image='node:22-bookworm-slim',check=cp.spawnSync('docker',['image','inspect',image],{encoding:'utf8',timeout:10000});
+  if(check.error||check.status!==0)return res.status(503).json({error:'Terminal-Worker fehlt. Das Docker-Image node:22-bookworm-slim muss auf dem Server bereitliegen.'});
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'txmmy-run-'));
+  try{for(const f of files(a.repo.id)){if(f.path.endsWith('/.keep'))continue;const target=path.resolve(dir,f.path);if(!target.startsWith(dir+path.sep))throw new Error('Ungültiger Pfad');fs.mkdirSync(path.dirname(target),{recursive:true,mode:0o777});fs.chmodSync(path.dirname(target),0o777);fs.writeFileSync(target,f.content,{mode:0o666});fs.chmodSync(target,0o666)}fs.chmodSync(dir,0o777)}catch(e){fs.rmSync(dir,{recursive:true,force:true});return res.status(400).json({error:'Projektdateien ungültig: '+String(e.message).slice(0,120)})}
+  const id=crypto.randomUUID(),job={id,repoId:a.repo.id,ownerId:req.user.id,dir,events:[],listeners:new Set(),done:false,artifacts:[],logBytes:0};builds.set(id,job);
+  emit(job,'status',{text:'Isolierter Container startet · Arbeitsordner: /workspace/'+a.repo.name});
+  const args=['run','--rm','--network=none','--memory=512m','--memory-swap=512m','--cpus=1','--pids-limit=64','--ulimit','nofile=256:256','--read-only','--security-opt=no-new-privileges','--cap-drop=ALL','--user','10001:10001','--tmpfs','/tmp:rw,noexec,nosuid,size=96m,uid=10001,gid=10001','-e','HOME=/tmp','-e','npm_config_cache=/tmp/npm-cache','-v',dir+':/workspace:rw','-w','/workspace','--entrypoint','/bin/sh',image,'-lc','cd /workspace && '+command];
+  try{const child=cp.spawn('docker',args,{stdio:['ignore','pipe','pipe']});job.child=child;const append=(stream,chunk)=>{const value=chunk.toString();job.logBytes+=Buffer.byteLength(value);if(job.logBytes<=120000)emit(job,'log',{stream,text:value})};child.stdout.on('data',c=>append('stdout',c));child.stderr.on('data',c=>append('stderr',c));job.timeout=setTimeout(()=>{emit(job,'log',{stream:'system',text:'\nZeitlimit von 120 Sekunden erreicht.\n'});child.kill('SIGTERM');setTimeout(()=>{if(!job.done)child.kill('SIGKILL')},2500).unref()},120000);child.on('error',e=>{clearTimeout(job.timeout);emit(job,'log',{stream:'system',text:'Worker-Fehler: '+e.message+'\n'});finish(job,false,-1)});child.on('close',code=>{if(job.done)return;clearTimeout(job.timeout);finish(job,code===0,code)});res.status(202).json({buildId:id,eventsUrl:'/api/repos/'+a.repo.id+'/builds/'+id+'/events',cancelUrl:'/api/repos/'+a.repo.id+'/builds/'+id+'/cancel'})}catch(e){clearTimeout(job.timeout);finish(job,false,-1);res.status(503).json({error:'Befehl konnte nicht gestartet werden: '+String(e.message||e).slice(0,160)})}
+ });
+
  // AI coding assistant: Ollama local model, repository context, never auto-executes output.
  app.post('/api/repos/:id/ai',auth,limiter,async(req,res)=>{
   const a=access(req,Number(req.params.id),true);if(a.status)return res.sendStatus(a.status);
@@ -57,6 +76,24 @@ module.exports=function mountDevelopmentPlatform(app,db,auth){
    res.set('Cache-Control','no-store').json({model,path:target,content,saved:false});
   }catch(e){res.status(503).json({error:'KI-Assistent: '+String(e.message||e).slice(0,160)})}
  });
+
+ // Multi-file AI edits are proposals until the user explicitly applies them.
+ app.post('/api/repos/:id/ai-workspace',auth,limiter,async(req,res)=>{
+  const a=access(req,Number(req.params.id),true);if(a.status)return res.sendStatus(a.status);
+  const task=String(req.body.task||'').trim().slice(0,1600);if(task.length<8)return res.status(400).json({error:'Bitte beschreibe die Änderung genauer.'});
+  const all=files(a.repo.id),context=all.slice(0,25).map(f=>'FILE '+f.path+'\n'+f.content.slice(0,6500)).join('\n\n').slice(0,42000),base=String(process.env.OLLAMA_URL||'http://127.0.0.1:11434').replace(/\/$/,'');
+  const model=String(req.body.model||process.env.AI_CODE_MODEL||'qwen2.5-coder:7b').slice(0,100);
+  try{const tags=await fetch(base+'/api/tags',{signal:AbortSignal.timeout(8000)});if(!tags.ok)throw new Error('Ollama nicht erreichbar');const models=await tags.json();if(!(models.models||[]).some(m=>m.name===model))return res.status(400).json({error:'Modell nicht installiert: '+model,models:(models.models||[]).map(m=>m.name)});
+   const prompt='Aufgabe: '+task+'\nRepository: '+a.repo.name+'\nProjektdateien:\n'+context+'\n\nErstelle alle nötigen Dateiänderungen. Antworte AUSSCHLIESSLICH als gültiges JSON: {"changes":[{"path":"relativer/pfad.ext","content":"vollständiger Dateiinhalt"}]}. Keine Markdown-Codeblöcke oder Erklärungen. Maximal 12 Dateien. Gib vollständigen Inhalt jeder geänderten Datei. Keine absoluten Pfade und keine .. Segmente.';
+   const out=await fetch(base+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model,stream:false,messages:[{role:'system',content:'Du bist ein sorgfältiger Senior-Softwareentwickler. Bearbeite mehrere Dateien konsistent und gib ausschließlich valides JSON zurück.'},{role:'user',content:prompt}],format:'json',options:{temperature:0.15,num_ctx:12288}}),signal:AbortSignal.timeout(180000)});
+   if(!out.ok)throw new Error('Ollama HTTP '+out.status);let raw=String((await out.json()).message?.content||'').trim().replace(/^\x60{3}[a-zA-Z0-9_-]*\s*/,'').replace(/\s*\x60{3}$/,'').trim();const parsed=JSON.parse(raw),changes=parsed.changes;
+   if(!Array.isArray(changes)||!changes.length||changes.length>12)throw new Error('Keine gültige Dateiliste (maximal 12 Dateien).');
+   const seen=new Set(),validated=[];for(const item of changes){const p=safePath(item.path);if(!p||seen.has(p)||typeof item.content!=='string'||Buffer.byteLength(item.content)>200000)throw new Error('KI-Dateipfad oder Inhalt ungültig.');seen.add(p);validated.push({path:p,content:item.content,existing:all.some(f=>f.path===p)})}
+   if(validated.reduce((n,x)=>n+Buffer.byteLength(x.content),0)>500000)throw new Error('KI-Änderungspaket ist zu groß.');
+   res.set('Cache-Control','no-store').json({model,changes:validated,saved:false});
+  }catch(e){res.status(503).json({error:'KI-Projektbearbeitung: '+String(e.message||e).slice(0,180)})}
+ });
+
  app.post('/api/admin/unlock',auth,adminLoginLimiter,(req,res)=>{
   if(!adminUsers().has(String(req.user.username).toLowerCase()))return res.sendStatus(403);
   const password=String(req.body.password||'');if(!password||password.length>72)return res.status(400).json({error:'Bitte gib dein Kontopasswort ein.'});
