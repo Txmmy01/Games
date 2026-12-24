@@ -1,4 +1,27 @@
 <!doctype html>
-<html lang="de" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#07101e"><title>TxmmyLabs Worlds</title><link rel="stylesheet" href="/bloxd/style.css"><script type="module" src="/bloxd/app.js"></script></head>
-<body><main id="menu" class="menu"><header><a class="brand" href="/">TXMMY<span>LABS</span></a><span class="online">● LIVE WORLDS</span></header><section class="intro"><p class="eyebrow">TXMMYLABS · 3D MULTIPLAYER</p><h1>Deine Welt.<br><em>Dein Spiel.</em></h1><p>Erkunde eine detailreiche 3D-Open-World mit Wald, Bergen und Wasser oder kämpfe in BedWars um die gegnerischen Betten.</p></section><section class="modes"><button class="mode selected" data-mode="bloxd"><span class="mode-art world-art"></span><b>VOXEL WORLD</b><small>Freies Bauen · Erkunden · Multiplayer</small><span class="tag">OPEN WORLD</span></button><button class="mode" data-mode="bedwars"><span class="mode-art bed-art"></span><b>BEDWARS</b><small>Teams · Inseln · Brücken · Bett verteidigen</small><span class="tag">TEAM PVP</span></button></section><section class="join"><label for="room">RAUMCODE</label><div><input id="room" maxlength="20" value="PUBLIC" autocomplete="off"><button id="play" class="play">WELT BETRETEN <span>→</span></button></div><p id="menu-status">Melde dich zuerst auf TxmmyLabs an.</p></section></main>
-<section id="game" class="game" hidden><canvas id="world" aria-label="3D Multiplayer-Spielwelt"></canvas><div class="topbar"><a class="brand" href="/">TXMMY<span>LABS</span></a><span id="mode-label">VOXEL WORLD</span><span id="player-count">0 Spieler</span><button id="leave">VERLASSEN ✕</button></div><div class="crosshair">＋</div><div class="hud-left"><div class="hud-card"><small>SPIELER</small><b id="self-name">—</b><small>LEBEN</small><div class="health"><i id="health-bar"></i></div><b id="health-text">100 / 100</b></div><div class="hud-card controls"><b>STEUERUNG</b><span>W A S D · Bewegen</span><span>Maus · Umschauen</span><span>Leertaste · Springen</span><span>Linksklick · Abbauen / Angriff</span><span>Rechtsklick · Block setzen</span><span>V · Kamera wechseln · ESC · Maus freigeben</span></div></div><div class="hud-right"><div id="bed-status" class="hud-card" hidden><b>BETTEN</b><span id="red-bed">🔴 Rot: intakt</span><span id="blue-bed">🔵 Blau: intakt</span></div><div class="hud-card"><b>INVENTAR</b><div class="hotbar"><button class="slot active" data-block="grass">1</button><button class="slot" data-block="stone">2</button><button class="slot" data-block="wood">3</button><button class="slot" data-block="glass">4</button></div><small id="selected-block">Gras ausgewählt</small></div><div class="hud-card"><b>RAUM</b><span id="room-label">PUBLIC</span><button id="copy-room">CODE KOPIEREN</button></div></div><div id="toast" class="toast">Klicke ins Spiel, um loszulegen.</div><div id="death" class="overlay" hidden><div><h2>Du wurdest besiegt</h2><p id="death-message">Du spawnst gleich wieder.</p><button id="respawn">WEITER</button></div></div></section></body></html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070d18">
+<title>TxmmyLabs · Browser Games</title>
+<link rel="stylesheet" href="/bloxd/style.css">
+<script src="/bloxd/app.js" defer></script>
+</head>
+<body>
+<main class="shell">
+<header class="topbar"><a class="brand" href="/">TXMMY<span>LABS</span></a><span class="live">BROWSER ARCADE</span><a class="back" href="/">← Zur Plattform</a></header>
+<section class="hero"><p class="eyebrow">PLAY INSTANTLY · NO DOWNLOAD</p><h1>Dein nächstes<br><em>Game wartet.</em></h1><p>Fertige Browsergames direkt hier spielen. Wähle ein Spiel und starte im eingebetteten Player.</p></section>
+<nav class="game-list" aria-label="Spiele auswählen">
+<button class="game-choice active" data-game="bloxd"><span class="game-icon">🧱</span><span><b>Bloxd.io</b><small>Voxel-Sandbox · Parkour · PvP</small></span><i>3D</i></button>
+<button class="game-choice" data-game="miniblox"><span class="game-icon">🌍</span><span><b>Miniblox</b><small>Voxel-Welten · Survival · Minigames</small></span><i>3D</i></button>
+<button class="game-choice" data-game="kour"><span class="game-icon">🎯</span><span><b>Kour.io</b><small>Multiplayer-FPS</small></span><i>3D</i></button>
+<button class="game-choice" data-game="shell"><span class="game-icon">🥚</span><span><b>Shell Shockers</b><small>Online-FPS · Arena-Kämpfe</small></span><i>3D</i></button>
+</nav>
+<section class="player-panel">
+<div class="player-head"><div><p class="eyebrow">JETZT AUSGEWÄHLT</p><h2 id="game-title">Bloxd.io</h2><p id="game-description">Voxel-Sandbox mit Parkour, Bauen und Multiplayer-Modi.</p></div><div class="player-actions"><a id="open-external" href="https://www.crazygames.com/game/bloxdhop-io" target="_blank" rel="noopener noreferrer">Extern öffnen ↗</a><button id="fullscreen" type="button">Vollbild ⛶</button></div></div>
+<div class="frame-wrap"><iframe id="game-frame" title="Bloxd.io Browsergame" src="https://www.crazygames.com/embed/bloxdhop-io" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+<p class="hint" id="embed-hint">Das Spiel wird vom jeweiligen Anbieter geladen. Falls der Anbieter das Einbetten blockiert, nutze „Extern öffnen“.</p>
+</section>
+<footer>TxmmyLabs stellt den Player bereit. Spiele, Konten und Inhalte werden vom jeweiligen Spieleanbieter betrieben.</footer>
+</main>
+</body></html>
