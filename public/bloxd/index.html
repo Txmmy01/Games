@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#070d18">
 <title>TxmmyLabs · Browser Games</title>
-<link rel="stylesheet" href="/bloxd/style.css">
-<script src="/bloxd/app.js" defer></script>
+<link rel="stylesheet" href="/bloxd/style.css?v=20261224-3">
+<script src="/bloxd/app.js?v=20261224-3" defer></script>
 </head>
 <body>
 <main class="shell">
@@ -22,9 +22,9 @@
 <button class="game-choice" data-game="fortzone"><span class="game-icon">🪂</span><span><b>Fortzone Battle Royale</b><small>3D-Battle-Royale</small></span><i>3D</i></button>
 </nav>
 <section class="player-panel">
-<div class="player-head"><div><p class="eyebrow">JETZT AUSGEWÄHLT</p><h2 id="game-title">Bloxd.io</h2><p id="game-description">Voxel-Sandbox mit Parkour, Bauen und Multiplayer-Modi.</p></div><div class="player-actions"><a id="open-external" href="https://www.crazygames.com/game/bloxdhop-io" target="_blank" rel="noopener noreferrer">Extern öffnen ↗</a><button id="reload" type="button">Neu laden ↻</button><button id="fullscreen" type="button">Vollbild ⛶</button></div></div>
-<div class="frame-wrap"><iframe id="game-frame" title="Bloxd.io Browsergame" src="https://www.crazygames.com/embed/bloxdhop-io" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-<p class="hint" id="embed-hint">Das Spiel wird vom jeweiligen Anbieter geladen. Falls der Anbieter das Einbetten blockiert, nutze „Extern öffnen“.</p>
+<div class="player-head"><div><p class="eyebrow">JETZT AUSGEWÄHLT</p><h2 id="game-title">Bloxd.io</h2><p id="game-description">Voxel-Sandbox mit Parkour, Bauen und Multiplayer-Modi.</p></div><div class="player-actions"><button id="reload" type="button">Spiel neu laden ↻</button><button id="fullscreen" type="button">Vollbild ⛶</button></div></div>
+<div class="frame-wrap"><div id="frame-loading" class="frame-loading">Spiel wird geladen …</div><iframe id="game-frame" title="Bloxd.io Browsergame" src="https://www.crazygames.com/embed/bloxdhop-io" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+<p class="hint" id="embed-hint">Das Spiel lädt direkt hier im Player. Die Bedienung und eventuelle Spielwerbung kommen vom Spieleanbieter.</p>
 </section>
 <footer>TxmmyLabs stellt den Player bereit. Spiele, Konten und Inhalte werden vom jeweiligen Spieleanbieter betrieben.</footer>
 </main>
