@@ -36,7 +36,7 @@ The systemd unit name remains unchanged until the new domain and server configur
 
 ## Developer Cloud
 
-The signed-in workspace at `/code/` supports personal repositories, private/public visibility, nested files, commits, Maven builds, project icons and an Ollama-backed code assistant.
+The signed-in workspace at `/code/` supports personal repositories, private/public visibility, nested files, commits, an isolated project terminal, Node.js starter projects, project icons and an Ollama AI coding assistant with multi-file proposals.
 
 ### Local AI coding
 
@@ -52,8 +52,16 @@ Optional environment variables in the systemd service:
 - `AI_CODE_MODEL=qwen2.5-coder:7b`
 - `ADMIN_USERS=txmmy01,another-admin` (comma-separated usernames)
 
-The default platform administrator is `txmmy01`. AI-generated source is returned as a proposal; users must review and explicitly apply/save it. It is not automatically executed.
+The default platform administrator is `txmmy01`. The AI can propose a single-file edit or coordinated changes across up to 12 files. Multi-file changes are previewed and only saved after explicit confirmation. AI output is never executed automatically.
 
-### Maven worker
+### Isolated project terminal
 
-Maven builds require Docker and the image `maven:3.9-eclipse-temurin-21` on the VPS. Builds run offline in a restricted container with no network, resource limits and no extra Linux capabilities. Dependencies/plugins must already exist in the image/cache or the build may fail. No general-purpose shell is exposed to repository users.
+The workspace offers a command input and live output stream. Each command runs with the working directory fixed initially to `/workspace` inside a disposable `node:22-bookworm-slim` Docker container. The container has no network, no host filesystem mounts other than a temporary copy of the current repository, no Docker socket, no Linux capabilities, a non-root user, read-only root filesystem, memory/CPU/process limits and a 120-second timeout. Output is capped. Commands and their effects are temporary; save source changes in the editor.
+
+Prepare the worker image on the VPS:
+
+```bash
+docker pull node:22-bookworm-slim
+```
+
+The worker needs Docker available to the Node service. Commands such as `npm test`, `node index.js` and `npm run build` can be executed. Network access is disabled inside the worker, so dependencies must already be included in the project or otherwise available locally. This sandbox reduces host exposure but is not a guarantee against every container/runtime vulnerability; keep Docker and the host patched.
