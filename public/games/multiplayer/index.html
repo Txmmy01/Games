@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d19"><meta name="description" content="Zehn Echtzeit-Multiplayer-Minispiele in der TxmmyLabs Party Arena.">
+<title>Party Arena · TxmmyLabs</title>
+<link rel="stylesheet" href="/games/multiplayer/style.css">
+<script src="/games/multiplayer/game.js" defer></script>
+</head>
+<body>
+<header><a class="brand" href="/"> <span>TL</span> TXMMYLABS</a><nav><a href="/">Arcade</a><a href="/code/">Developer</a></nav><span class="online"><i></i> LIVE MULTIPLAYER</span></header>
+<main>
+<section class="hero"><div><p class="eyebrow">TXMMYLABS · PARTY ARENA</p><h1>Play together.<br><em>Win together.</em></h1><p class="lead">Zehn schnelle Multiplayer-Modi. Erstelle einen Raum, teile den Code mit Freunden und spielt direkt im Browser.</p></div><div class="hero-badge"><strong>10</strong><span>GAME MODES</span></div></section>
+<section class="layout">
+<aside class="panel">
+<div class="panel-head"><div><span class="eyebrow">01 / AUSWÄHLEN</span><h2>Spielmodus</h2></div><span class="count">10 MODI</span></div>
+<div id="games" class="games">
+<button class="game-choice active" data-game="tag"><b>01</b><span><strong>Arena Tag</strong><small>Fange andere Spieler</small></span><i>◉</i></button>
+<button class="game-choice" data-game="coinrush"><b>02</b><span><strong>Coin Rush</strong><small>Sammle die meisten Coins</small></span><i>✦</i></button>
+<button class="game-choice" data-game="snakeduel"><b>03</b><span><strong>Snake Duel</strong><small>Überlebe die Arena</small></span><i>〰</i></button>
+<button class="game-choice" data-game="bomber"><b>04</b><span><strong>Bomber Grid</strong><small>Platziere Zeitbomben</small></span><i>✹</i></button>
+<button class="game-choice" data-game="pongclash"><b>05</b><span><strong>Pong Clash</strong><small>Triff deine Rivalen</small></span><i>▤</i></button>
+<button class="game-choice" data-game="neonrace"><b>06</b><span><strong>Neon Race</strong><small>Rase zur Ziellinie</small></span><i>➜</i></button>
+<button class="game-choice" data-game="meteordodge"><b>07</b><span><strong>Meteor Dodge</strong><small>Weiche Meteoriten aus</small></span><i>☄</i></button>
+<button class="game-choice" data-game="territory"><b>08</b><span><strong>Territory Paint</strong><small>Erobere das Spielfeld</small></span><i>▦</i></button>
+<button class="game-choice" data-game="trivia"><b>09</b><span><strong>Trivia Blitz</strong><small>Teste dein Wissen</small></span><i>?</i></button>
+<button class="game-choice" data-game="minigolf"><b>10</b><span><strong>Mini Golf</strong><small>Loch den Ball ein</small></span><i>◎</i></button>
+</div>
+<div class="room-controls"><label>Raumname<input id="room" maxlength="20" value="lobby" autocomplete="off"></label><button id="join" class="primary">Raum beitreten <span>↗</span></button><p id="status" role="status">Wähle einen Modus und tritt einem Raum bei.</p><p class="hint">Du musst auf TxmmyLabs angemeldet sein. Freunde wählen denselben Modus und Raum.</p></div>
+</aside>
+<section class="play-panel">
+<div class="play-head"><div><span class="eyebrow">02 / LIVE ARENA</span><h2 id="game-title">Arena Tag</h2></div><div class="room-pill"><span id="connection" class="dot"></span><span id="room-label">NICHT VERBUNDEN</span></div></div>
+<div class="arena-wrap"><canvas id="arena" width="1000" height="650" aria-label="Multiplayer Spielfeld"></canvas><div id="overlay" class="overlay"><div><span class="overlay-icon">✦</span><h3>Dein nächstes Match wartet.</h3><p>Wähle links ein Spiel und tritt einem Raum bei.</p></div></div></div>
+<div class="arena-foot"><div class="scoreboard"><span>SPIELER <b id="players">0</b></span><span>DEIN SCORE <b id="score">0</b></span><span>BESTER <b id="leader">–</b></span></div><div class="controls" id="controls">Bewegen: WASD / Pfeiltasten</div></div>
+<div class="mobile-controls"><button data-dir="up">▲</button><div><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div><button id="action">AKTION</button></div>
+</section>
+</section>
+<section class="tips"><div><b>01</b><span><strong>Ein Konto</strong><small>Melde dich auf TxmmyLabs an.</small></span></div><div><b>02</b><span><strong>Ein Raum</strong><small>Teile denselben Raumnamen.</small></span></div><div><b>03</b><span><strong>Direkt loslegen</strong><small>Keine Downloads notwendig.</small></span></div></section>
+</main>
+<footer><span>TXMMYLABS PARTY ARENA</span><a href="/">Zurück zur Arcade ↑</a></footer>
+</body></html>
