@@ -10,4 +10,6 @@ document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click'
 reload.addEventListener('click',()=>{const g=games[selected];frame.src='about:blank';requestAnimationFrame(()=>{frame.src=g.src});hint.textContent='Spiel wird neu geladen …'});
 full.addEventListener('click',()=>{if(frame.requestFullscreen)frame.requestFullscreen().catch(()=>{hint.textContent='Vollbild konnte nicht gestartet werden.'})});
 frame.addEventListener('load',()=>{if(frame.src!=='about:blank')hint.textContent='Das Spiel wird direkt vom Anbieter im Player geladen.'});
+async function loadMaintenance(){try{const r=await fetch('/api/site/status',{cache:'no-store'});if(!r.ok)return;const d=await r.json(),m=d.maintenance||{};for(const card of document.querySelectorAll('[data-game-card]')){const key='game:'+card.dataset.gameCard,state=m[key];if(state?.enabled){card.classList.add('maintenance');const btn=card.querySelector('[data-launch]');if(btn){btn.disabled=true;btn.textContent='Wartung';}const p=card.querySelector('p');if(p)p.textContent=state.message||'Dieses Spiel ist vorübergehend in Wartung.';}}if(m.games?.enabled){document.getElementById('game-grid').innerHTML='<div class="maintenance-banner">'+(m.games.message||'Der Spielebereich ist gerade in Wartung.')+'</div>';}}catch{}}
+loadMaintenance();
 })();
