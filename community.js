@@ -130,7 +130,7 @@ module.exports=function mountCommunity(app,db,auth){
     const xp=Math.max(0,Math.min(10,Math.floor(score/10),100-daily));
     const insert=db.prepare('INSERT INTO game_results(user_id,game_id,score,xp_awarded,created_at) VALUES(?,?,?,?,?)').run(req.user.id,game,score,xp,now);
     db.prepare('INSERT INTO player_xp(user_id,xp,level,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,level=excluded.level,updated_at=excluded.updated_at').run(req.user.id,xp,levelFor(xp),now);
-    const updatedXp=db.prepare('SELECT xp FROM player_xp WHERE user_id=?').get(req.user.id).xp+xp;
+    const updatedXp=db.prepare('SELECT xp FROM player_xp WHERE user_id=?').get(req.user.id).xp;
     db.prepare('UPDATE player_xp SET level=? WHERE user_id=?').run(levelFor(updatedXp),req.user.id);
     const p=profile(req.user.id);
     res.status(201).json({ok:true,resultId:Number(insert.lastInsertRowid),xpAwarded:xp,profile:p,note:'Casual-XP: Spielergebnisse werden vom Client gemeldet und sind nicht cheat-sicher.'});
