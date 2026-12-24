@@ -5,11 +5,16 @@ const os=require('node:os');
 const crypto=require('node:crypto');
 const cp=require('node:child_process');
 const rateLimit=require('express-rate-limit');
+const bcrypt=require('bcryptjs');
 
 module.exports=function mountDevelopmentPlatform(app,db,auth){
  const limiter=rateLimit({windowMs:60000,limit:100,standardHeaders:true,legacyHeaders:false});
  const buildLimiter=rateLimit({windowMs:3600000,limit:5,standardHeaders:true,legacyHeaders:false});
  const builds=new Map();
+ const adminSessions=new Map(),adminCookie='tx_admin_session';
+ const adminLoginLimiter=rateLimit({windowMs:15*60*1000,limit:5,standardHeaders:true,legacyHeaders:false});
+ const adminUsers=()=>new Set(['txmmy01',...String(process.env.ADMIN_USERS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)]);
+ function adminOnly(req,res,next){if(!adminUsers().has(String(req.user.username).toLowerCase()))return res.sendStatus(403);const raw=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(adminCookie+'='))?.slice(adminCookie.length+1);let token='';try{token=decodeURIComponent(raw||'')}catch{}const session=adminSessions.get(token);if(!session||session.userId!==req.user.id||session.expiresAt<Date.now()){if(token)adminSessions.delete(token);res.clearCookie(adminCookie,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',path:'/api/admin'});return res.status(423).json({error:'Admin-Zugang gesperrt. Bitte erneut mit deinem Kontopasswort freischalten.'})}next();}
  db.exec("CREATE TABLE IF NOT EXISTS dev_repos(id INTEGER PRIMARY KEY,owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,name TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',visibility TEXT NOT NULL DEFAULT 'private',created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,UNIQUE(owner_id,name));CREATE TABLE IF NOT EXISTS dev_files(repo_id INTEGER NOT NULL REFERENCES dev_repos(id) ON DELETE CASCADE,path TEXT NOT NULL,content TEXT NOT NULL,updated_at INTEGER NOT NULL,PRIMARY KEY(repo_id,path));CREATE TABLE IF NOT EXISTS dev_commits(id INTEGER PRIMARY KEY,repo_id INTEGER NOT NULL REFERENCES dev_repos(id) ON DELETE CASCADE,user_id INTEGER NOT NULL REFERENCES users(id),message TEXT NOT NULL,snapshot TEXT NOT NULL,created_at INTEGER NOT NULL)");
  try{db.exec("ALTER TABLE dev_repos ADD COLUMN icon TEXT NOT NULL DEFAULT 'code'")}catch{}
  const validName=s=>/^[a-zA-Z0-9][a-zA-Z0-9._-]{1,39}$/.test(s)&&!s.includes('..');
@@ -52,23 +57,31 @@ module.exports=function mountDevelopmentPlatform(app,db,auth){
    res.set('Cache-Control','no-store').json({model,path:target,content,saved:false});
   }catch(e){res.status(503).json({error:'KI-Assistent: '+String(e.message||e).slice(0,160)})}
  });
- app.get('/api/admin/overview',auth,limiter,(req,res)=>{
-  const allowed=new Set(['txmmy01',...String(process.env.ADMIN_USERS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)]);
-  if(!allowed.has(String(req.user.username).toLowerCase()))return res.sendStatus(403);
+ app.post('/api/admin/unlock',auth,adminLoginLimiter,(req,res)=>{
+  if(!adminUsers().has(String(req.user.username).toLowerCase()))return res.sendStatus(403);
+  const password=String(req.body.password||'');if(!password||password.length>72)return res.status(400).json({error:'Bitte gib dein Kontopasswort ein.'});
+  const account=db.prepare('SELECT password_hash FROM users WHERE id=?').get(req.user.id);
+  if(!account||!bcrypt.compareSync(password,account.password_hash))return res.status(401).json({error:'Passwort falsch.'});
+  const token=crypto.randomBytes(32).toString('hex');adminSessions.set(token,{userId:req.user.id,expiresAt:Date.now()+15*60*1000});
+  res.cookie(adminCookie,token,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',path:'/api/admin',maxAge:15*60*1000});
+  res.set('Cache-Control','no-store').json({ok:true,expiresIn:900});
+ });
+ app.post('/api/admin/lock',auth,(req,res)=>{const raw=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(adminCookie+'='))?.slice(adminCookie.length+1);let token='';try{token=decodeURIComponent(raw||'')}catch{}if(token)adminSessions.delete(token);res.clearCookie(adminCookie,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',path:'/api/admin'});res.json({ok:true})});
+ app.get('/api/admin/overview',auth,adminOnly,limiter,(req,res)=>{
   const stats={users:db.prepare('SELECT COUNT(*) n FROM users').get().n,repositories:db.prepare('SELECT COUNT(*) n FROM dev_repos').get().n,files:db.prepare('SELECT COUNT(*) n FROM dev_files').get().n,commits:db.prepare('SELECT COUNT(*) n FROM dev_commits').get().n,sessions:db.prepare('SELECT COUNT(*) n FROM sessions WHERE expires_at>?').get(Date.now()).n,runningBuilds:[...builds.values()].filter(b=>!b.done).length};
   const users=db.prepare('SELECT id,username,created_at FROM users ORDER BY id DESC LIMIT 25').all();
   const repositories=db.prepare('SELECT r.id,r.name,r.visibility,u.username owner,(SELECT COUNT(*) FROM dev_files f WHERE f.repo_id=r.id) files FROM dev_repos r JOIN users u ON u.id=r.owner_id ORDER BY r.updated_at DESC LIMIT 30').all();
   res.set('Cache-Control','no-store').json({stats,users,repositories});
  });
- app.delete('/api/admin/repos/:id',auth,limiter,(req,res)=>{
-  const allowed=new Set(['txmmy01',...String(process.env.ADMIN_USERS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)]);
-  if(!allowed.has(String(req.user.username).toLowerCase()))return res.sendStatus(403);
-  const r=db.prepare('DELETE FROM dev_repos WHERE id=?').run(Number(req.params.id));if(!r.changes)return res.sendStatus(404);res.json({ok:true});
+ app.delete('/api/admin/repos/:id',auth,adminOnly,limiter,(req,res)=>{
+  const id=Number(req.params.id);for(const b of builds.values())if(b.repoId===id&&!b.done){b.child?.kill('SIGTERM');finish(b,false,-1)}
+  const r=db.prepare('DELETE FROM dev_repos WHERE id=?').run(id);if(!r.changes)return res.sendStatus(404);res.json({ok:true});
  });
  app.patch('/api/repos/:id/settings',auth,limiter,(req,res)=>{
   const a=access(req,Number(req.params.id),true);if(a.status)return res.sendStatus(a.status);
   const description=String(req.body.description||'').slice(0,240),icon=String(req.body.icon||'code');
   if(!/^(code|globe|gamepad|terminal|bot|rocket|palette|database|book|shield|music|image)$/.test(icon))return res.status(400).json({error:'Ungültiges Icon'});
+  db.prepare('UPDATE dev_repos SET description=?,icon=?,updated_at=? WHERE id=?').run(description,icon,Date.now(),a.repo.id);
   res.json({ok:true,description,icon});
  });
  app.delete('/api/repos/:id',auth,limiter,(req,res)=>{
