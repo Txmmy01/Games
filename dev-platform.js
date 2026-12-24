@@ -45,8 +45,10 @@ module.exports=function mountDevelopmentPlatform(app,db,auth){
   if(/\b(docker|podman|sudo|su|mount|umount|nsenter|unshare|chroot|systemctl|service|iptables|reboot|shutdown|ssh|scp|sftp|nc|ncat|socat)\b/i.test(command))return res.status(400).json({error:'Dieser System-/Netzwerkbefehl ist in der Projektkonsole gesperrt.'});
   if([...builds.values()].some(b=>b.ownerId===req.user.id&&!b.done))return res.status(429).json({error:'Du hast bereits einen Build oder Befehl laufen.'});
   const dockerHost=String(process.env.DOCKER_HOST||'');if(!/^unix:\/\/\/run\/user\/\d+\/docker\.sock$/.test(dockerHost))return res.status(503).json({error:'Terminal aus Sicherheitsgründen gesperrt: Rootless-Docker-Socket in DOCKER_HOST konfigurieren (unix:///run/user/<UID>/docker.sock). Kein rootful Docker verwenden.'});
-  const image='node:22-bookworm-slim',check=cp.spawnSync('docker',['image','inspect',image],{encoding:'utf8',timeout:10000});
-  if(check.error||check.status!==0)return res.status(503).json({error:'Terminal-Worker fehlt. Das Docker-Image node:22-bookworm-slim muss auf dem Server bereitliegen.'});
+  const hasPom=files(a.repo.id).some(f=>f.path==='pom.xml');
+  const image=hasPom?'maven:3.9-eclipse-temurin-17':'node:22-bookworm-slim';
+  const check=cp.spawnSync('docker',['image','inspect',image],{encoding:'utf8',timeout:10000});
+  if(check.error||check.status!==0)return res.status(503).json({error:'Terminal-Image fehlt: '+image+'. Auf dem VPS mit dem Rootless-Docker-Benutzer herunterladen.'});
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'txmmy-run-'));
   try{for(const f of files(a.repo.id)){if(f.path.endsWith('/.keep'))continue;const target=path.resolve(dir,f.path);if(!target.startsWith(dir+path.sep))throw new Error('Ungültiger Pfad');fs.mkdirSync(path.dirname(target),{recursive:true,mode:0o777});fs.chmodSync(path.dirname(target),0o777);fs.writeFileSync(target,f.content,{mode:0o666});fs.chmodSync(target,0o666)}fs.chmodSync(dir,0o777)}catch(e){fs.rmSync(dir,{recursive:true,force:true});return res.status(400).json({error:'Projektdateien ungültig: '+String(e.message).slice(0,120)})}
   const id=crypto.randomUUID(),job={id,repoId:a.repo.id,ownerId:req.user.id,dir,events:[],listeners:new Set(),done:false,artifacts:[],logBytes:0};builds.set(id,job);
