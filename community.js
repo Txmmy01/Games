@@ -101,10 +101,10 @@ module.exports=function mountCommunity(app,db,auth){
     res.status(201).json({ok:true,status:'pending'});
   });
   app.get('/api/community/friends',auth,(req,res)=>{
-    const friends=db.prepare(`SELECT f.id,f.status,f.requester_id,u.username,COALESCE(p.avatar,'🎮') avatar,COALESCE(x.level,1) level
+    const friends=db.prepare(`SELECT f.id,f.status,f.requester_id,CASE WHEN f.requester_id=? THEN 'outgoing' ELSE 'incoming' END direction,u.username,COALESCE(p.avatar,'🎮') avatar,COALESCE(x.level,1) level
       FROM friendships f JOIN users u ON u.id=CASE WHEN f.requester_id=? THEN f.addressee_id ELSE f.requester_id END
       LEFT JOIN player_profiles p ON p.user_id=u.id LEFT JOIN player_xp x ON x.user_id=u.id
-      WHERE f.requester_id=? OR f.addressee_id=? ORDER BY f.created_at DESC LIMIT 100`).all(req.user.id,req.user.id,req.user.id);
+      WHERE f.requester_id=? OR f.addressee_id=? ORDER BY f.created_at DESC LIMIT 100`).all(req.user.id,req.user.id,req.user.id,req.user.id);
     res.json({friends});
   });
   app.delete('/api/community/friends/:id',auth,writeLimit,(req,res)=>{
@@ -130,6 +130,8 @@ module.exports=function mountCommunity(app,db,auth){
     const xp=Math.max(0,Math.min(10,Math.floor(score/10),100-daily));
     const insert=db.prepare('INSERT INTO game_results(user_id,game_id,score,xp_awarded,created_at) VALUES(?,?,?,?,?)').run(req.user.id,game,score,xp,now);
     db.prepare('INSERT INTO player_xp(user_id,xp,level,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET xp=xp+excluded.xp,level=excluded.level,updated_at=excluded.updated_at').run(req.user.id,xp,levelFor(xp),now);
+    const updatedXp=db.prepare('SELECT xp FROM player_xp WHERE user_id=?').get(req.user.id).xp+xp;
+    db.prepare('UPDATE player_xp SET level=? WHERE user_id=?').run(levelFor(updatedXp),req.user.id);
     const p=profile(req.user.id);
     res.status(201).json({ok:true,resultId:Number(insert.lastInsertRowid),xpAwarded:xp,profile:p,note:'Casual-XP: Spielergebnisse werden vom Client gemeldet und sind nicht cheat-sicher.'});
   });
