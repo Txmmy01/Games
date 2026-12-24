@@ -61,16 +61,15 @@ app.post('/api/ollama/chat',auth,aiLimiter,async(req,res)=>{
 require('./ultimate')(app,db,auth,ollamaRequest);
 function maintenanceState(key){return db.prepare('SELECT enabled,message FROM site_maintenance WHERE key=?').get(key)||{enabled:0,message:''}}
 app.use((req,res,next)=>{
- const p=req.path;let key=null;
+ const p=req.path;let key=null,specific=null;
  if(p==='/bloxd'||p.startsWith('/bloxd/'))key='games';
  else if(p==='/code'||p.startsWith('/code/'))key='code';
  else if(p==='/ultimate'||p.startsWith('/ultimate/'))key='ultimate';
  else if(p==='/multiplayer'||p.startsWith('/multiplayer/'))key='multiplayer';
- else if(p.startsWith('/api/repos/')&&p.includes('/run'))key='code-terminal';
- else if(p.startsWith('/api/repos/')&&p.includes('/ai-workspace'))key='code-ai';
- else if(p==='/api/repos'||p.startsWith('/api/repos/'))key='code-explorer';
+ else if(p.startsWith('/api/repos/')){key='code';specific=p.includes('/run')?'code-terminal':p.includes('/ai-workspace')?'code-ai':'code-explorer'}
+ else if(p==='/api/repos') {key='code';specific='code-explorer'}
  else if(p.startsWith('/api/ultimate/'))key='ultimate';
- if(key){const state=maintenanceState(key);if(state.enabled)return res.status(503).json({maintenance:true,area:key,message:state.message||'Dieser Bereich ist gerade wegen Wartungsarbeiten nicht verfügbar.'})}
+ for(const candidate of [key,specific]){if(!candidate)continue;const state=maintenanceState(candidate);if(state.enabled)return res.status(503).json({maintenance:true,area:candidate,message:state.message||'Dieser Bereich ist gerade wegen Wartungsarbeiten nicht verfügbar.'})}
  next();
 });
 
