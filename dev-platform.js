@@ -10,6 +10,7 @@ const bcrypt=require('bcryptjs');
 module.exports=function mountDevelopmentPlatform(app,db,auth){
  const limiter=rateLimit({windowMs:60000,limit:100,standardHeaders:true,legacyHeaders:false});
  const buildLimiter=rateLimit({windowMs:3600000,limit:5,standardHeaders:true,legacyHeaders:false});
+ const aiLimiter=rateLimit({windowMs:3600000,limit:10,standardHeaders:true,legacyHeaders:false});
  const builds=new Map();
  const adminSessions=new Map(),adminCookie='tx_admin_session';
  const adminLoginLimiter=rateLimit({windowMs:15*60*1000,limit:5,standardHeaders:true,legacyHeaders:false});
@@ -56,8 +57,21 @@ module.exports=function mountDevelopmentPlatform(app,db,auth){
   try{const child=cp.spawn('docker',args,{stdio:['ignore','pipe','pipe']});job.child=child;const append=(stream,chunk)=>{const value=chunk.toString();job.logBytes+=Buffer.byteLength(value);if(job.logBytes<=120000)emit(job,'log',{stream,text:value})};child.stdout.on('data',c=>append('stdout',c));child.stderr.on('data',c=>append('stderr',c));job.timeout=setTimeout(()=>{emit(job,'log',{stream:'system',text:'\nZeitlimit von 120 Sekunden erreicht.\n'});child.kill('SIGTERM');setTimeout(()=>{if(!job.done)child.kill('SIGKILL')},2500).unref()},120000);child.on('error',e=>{clearTimeout(job.timeout);emit(job,'log',{stream:'system',text:'Worker-Fehler: '+e.message+'\n'});finish(job,false,-1)});child.on('close',code=>{if(job.done)return;clearTimeout(job.timeout);finish(job,code===0,code)});res.status(202).json({buildId:id,eventsUrl:'/api/repos/'+a.repo.id+'/builds/'+id+'/events',cancelUrl:'/api/repos/'+a.repo.id+'/builds/'+id+'/cancel'})}catch(e){clearTimeout(job.timeout);finish(job,false,-1);res.status(503).json({error:'Befehl konnte nicht gestartet werden: '+String(e.message||e).slice(0,160)})}
  });
 
+
+ app.post('/api/repos/:id/ai-workspace/apply',auth,aiLimiter,(req,res)=>{
+  const a=access(req,Number(req.params.id),true);if(a.status)return res.sendStatus(a.status);
+  const changes=req.body.changes;if(!Array.isArray(changes)||!changes.length||changes.length>12)return res.status(400).json({error:'Ungültiges Änderungspaket (1–12 Dateien).'});
+  const seen=new Set(),prepared=[];let total=0;
+  for(const item of changes){const p=safePath(item.path);if(!p||seen.has(p)||typeof item.content!=='string'||Buffer.byteLength(item.content)>200000)return res.status(400).json({error:'Ungültiger Dateipfad oder Inhalt.'});seen.add(p);total+=Buffer.byteLength(item.content);prepared.push({path:p,content:item.content})}
+  if(total>500000)return res.status(400).json({error:'Änderungspaket ist größer als 500 KB.'});
+  const existing=db.prepare('SELECT COUNT(*) n FROM dev_files WHERE repo_id=?').get(a.repo.id).n,newCount=prepared.filter(x=>!db.prepare('SELECT 1 FROM dev_files WHERE repo_id=? AND path=?').get(a.repo.id,x.path)).length;
+  if(existing+newCount>300)return res.status(400).json({error:'Maximal 300 Dateien pro Repository.'});
+  const now=Date.now();
+  try{db.transaction(()=>{const save=db.prepare('INSERT INTO dev_files(repo_id,path,content,updated_at) VALUES(?,?,?,?) ON CONFLICT(repo_id,path) DO UPDATE SET content=excluded.content,updated_at=excluded.updated_at');for(const item of prepared)save.run(a.repo.id,item.path,item.content,now);db.prepare('UPDATE dev_repos SET updated_at=? WHERE id=?').run(now,a.repo.id)})();res.set('Cache-Control','no-store').json({ok:true,saved:prepared.length,paths:prepared.map(x=>x.path)})}catch(e){console.error(e);res.status(500).json({error:'KI-Änderungen konnten nicht atomar gespeichert werden.'})}
+ });
+
  // AI coding assistant: Ollama local model, repository context, never auto-executes output.
- app.post('/api/repos/:id/ai',auth,limiter,async(req,res)=>{
+ app.post('/api/repos/:id/ai',auth,aiLimiter,async(req,res)=>{
   const a=access(req,Number(req.params.id),true);if(a.status)return res.sendStatus(a.status);
   const task=String(req.body.task||'').trim().slice(0,1600),target=safePath(req.body.path||'');
   if(task.length<8)return res.status(400).json({error:'Bitte beschreibe die Aufgabe genauer.'});
@@ -78,7 +92,7 @@ module.exports=function mountDevelopmentPlatform(app,db,auth){
  });
 
  // Multi-file AI edits are proposals until the user explicitly applies them.
- app.post('/api/repos/:id/ai-workspace',auth,limiter,async(req,res)=>{
+ app.post('/api/repos/:id/ai-workspace',auth,aiLimiter,async(req,res)=>{
   const a=access(req,Number(req.params.id),true);if(a.status)return res.sendStatus(a.status);
   const task=String(req.body.task||'').trim().slice(0,1600);if(task.length<8)return res.status(400).json({error:'Bitte beschreibe die Änderung genauer.'});
   const all=files(a.repo.id),context=all.slice(0,25).map(f=>'FILE '+f.path+'\n'+f.content.slice(0,6500)).join('\n\n').slice(0,42000),base=String(process.env.OLLAMA_URL||'http://127.0.0.1:11434').replace(/\/$/,'');
