@@ -51,8 +51,8 @@ module.exports=function mountDevelopmentPlatform(app,db,auth){
   const css=find('style.css')||find('styles.css')||find('public/style.css');
   const js=find('script.js')||find('app.js')||find('public/script.js');
   let html=entry.content;
-  const style=css?'<style>'+css.content.split('</style').join('<\\\\/style')+'</style>':'';
-  const script=js?'<script>'+js.content.split('</script').join('<\\\\/script')+'</script>':'';
+  const style=css?'<style>'+css.content.split('</style').join('<\\/style')+'</style>':'';
+  const script=js?'<script>'+js.content.split('</script').join('<\\/script')+'</script>':'';
   if(style){if(html.includes('</head>'))html=html.replace('</head>',style+'</head>');else html=style+html}
   if(script){if(html.includes('</body>'))html=html.replace('</body>',script+'</body>');else html+=script}
   res.set({'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'self'"});
