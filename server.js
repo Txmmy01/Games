@@ -66,7 +66,9 @@ app.use((req,res,next)=>{
  else if(p==='/code'||p.startsWith('/code/'))key='code';
  else if(p==='/ultimate'||p.startsWith('/ultimate/'))key='ultimate';
  else if(p==='/multiplayer'||p.startsWith('/multiplayer/'))key='multiplayer';
- else if(p==='/api/repos'||p.startsWith('/api/repos/'))key='code';
+ else if(p.startsWith('/api/repos/')&&p.includes('/run'))key='code-terminal';
+ else if(p.startsWith('/api/repos/')&&p.includes('/ai-workspace'))key='code-ai';
+ else if(p==='/api/repos'||p.startsWith('/api/repos/'))key='code-explorer';
  else if(p.startsWith('/api/ultimate/'))key='ultimate';
  if(key){const state=maintenanceState(key);if(state.enabled)return res.status(503).json({maintenance:true,area:key,message:state.message||'Dieser Bereich ist gerade wegen Wartungsarbeiten nicht verfügbar.'})}
  next();
