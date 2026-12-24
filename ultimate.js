@@ -3,7 +3,7 @@ const rateLimit=require('express-rate-limit');
 module.exports=function mountUltimate(app,db,auth,ollama){
  const limit=rateLimit({windowMs:60000,limit:60,standardHeaders:true,legacyHeaders:false});
  const aiLimit=rateLimit({windowMs:3600000,limit:5,standardHeaders:true,legacyHeaders:false});
- db.exec(\`
+ db.exec(`
  CREATE TABLE IF NOT EXISTS profiles(user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,bio TEXT NOT NULL DEFAULT '',level INTEGER NOT NULL DEFAULT 1,xp INTEGER NOT NULL DEFAULT 0,updated_at INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS friendships(id INTEGER PRIMARY KEY,requester_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,addressee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,status TEXT NOT NULL CHECK(status IN ('pending','accepted')),created_at INTEGER NOT NULL,UNIQUE(requester_id,addressee_id),CHECK(requester_id<>addressee_id));
  CREATE TABLE IF NOT EXISTS scores(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,game TEXT NOT NULL,score INTEGER NOT NULL,created_at INTEGER NOT NULL);
@@ -11,7 +11,7 @@ module.exports=function mountUltimate(app,db,auth,ollama){
  CREATE TABLE IF NOT EXISTS tournaments(id INTEGER PRIMARY KEY,owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,title TEXT NOT NULL,game TEXT NOT NULL,starts_at INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'open',created_at INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS tournament_players(tournament_id INTEGER NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,joined_at INTEGER NOT NULL,PRIMARY KEY(tournament_id,user_id));
  CREATE TABLE IF NOT EXISTS user_games(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,title TEXT NOT NULL,html TEXT NOT NULL,css TEXT NOT NULL,js TEXT NOT NULL,updated_at INTEGER NOT NULL);
- \`);
+ `);
  const me=(req)=>req.user.id;
  app.get('/api/ultimate/profile',auth,limit,(req,res)=>{
   db.prepare('INSERT OR IGNORE INTO profiles(user_id,updated_at) VALUES(?,?)').run(me(req),Date.now());
