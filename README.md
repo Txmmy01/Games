@@ -65,3 +65,11 @@ docker pull node:22-bookworm-slim
 ```
 
 Use a **rootless Docker daemon** for the worker. Set `DOCKER_HOST` in the systemd service to its Unix socket (for example `unix:///run/user/<UID>/docker.sock`) and run `docker pull node:22-bookworm-slim` as that same service account. Do **not** add the web application account to the rootful `docker` group: access to a rootful Docker socket is effectively root access on the host. Commands such as `npm test`, `node index.js` and `npm run build` can be executed. Network access is disabled inside the worker, so dependencies must already be included in the project or otherwise available locally. This sandbox reduces host exposure but is not a guarantee against every container/runtime vulnerability; keep Docker and the host patched.
+
+## Ultimate Community Update
+
+The `/community/` dashboard adds editable player profiles, friend requests, casual XP/levels, leaderboards, tournament creation/joining and a safe community-game template editor. The AI project generator uses the configured local Ollama model and returns a bounded file proposal only; it never writes to a repository or executes generated code.
+
+The multiplayer arena adds ten arcade modes and opt-in peer-to-peer voice chat. Voice uses browser WebRTC with a public STUN service; a TURN relay is not bundled, so connectivity can depend on NAT/firewall conditions. Microphone access requires HTTPS and explicit browser permission.
+
+Community game definitions are JSON templates from an allow-list; arbitrary user JavaScript is never executed. Scores and tournament results are client-reported casual results, not tamper-proof competitive rankings. XP is rate-limited and capped at 100 per user per 24 hours, but must not be used for prizes or high-stakes competition.
